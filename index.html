@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>清水河博物馆 · 四件立体文物 | 粒子飘散 + 手势交互</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Serif SC', Roboto, serif;
+            touch-action: none;
+        }
+
+        .museum-title {
+            position: absolute;
+            top: 28px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            z-index: 30;
+            pointer-events: none;
+            font-family: 'Times New Roman', '华文楷书', 'Noto Serif SC', 'Microsoft YaHei', serif;
+        }
+        .museum-title h1 {
+            display: inline-block;
+            background: linear-gradient(135deg, #f3e7b0 0%, #d4af5a 40%, #c9a03d 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            font-size: 3.2rem;
+            letter-spacing: 8px;
+            text-shadow: 0 2px 12px rgba(0,0,0,0.5), 0 0 20px rgba(210,170,70,0.3);
+            margin: 0;
+            font-weight: 600;
+            backdrop-filter: blur(2px);
+            padding: 0 20px;
+            border-bottom: 2px solid rgba(210, 170, 70, 0.5);
+            border-top: 1px solid rgba(210, 170, 70, 0.3);
+            line-height: 1.4;
+        }
+        .museum-title .sub {
+            font-size: 0.9rem;
+            letter-spacing: 4px;
+            color: #e6d5a8;
+            margin-top: 6px;
+            display: block;
+            font-weight: 300;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+        }
+
+        @media (max-width: 700px) {
+            .museum-title h1 { font-size: 2rem; letter-spacing: 4px; }
+            .museum-title .sub { font-size: 0.7rem; letter-spacing: 2px; }
+            .hint { font-size: 10px; bottom: 12px; left: 12px; }
+            .status { font-size: 9px; bottom: 12px; right: 12px; }
+            .reset-btn { padding: 6px 14px; font-size: 12px; top: 12px; right: 12px; }
+            .music-control { bottom: 12px; left: 12px; right: auto; padding: 6px 12px; font-size: 11px; }
+            .gesture-hint { bottom: 70px; left: 12px; font-size: 9px; padding: 4px 10px; }
+        }
+
+        .hint {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+            color: #eaddb2;
+            padding: 8px 18px;
+            border-radius: 32px;
+            font-size: 13px;
+            font-family: monospace;
+            pointer-events: none;
+            z-index: 10;
+            border: 1px solid rgba(210,170,80,0.4);
+        }
+        .status {
+            position: absolute;
+            bottom: 20px;
+            right: 100px;
+            background: rgba(0,0,0,0.65);
+            backdrop-filter: blur(8px);
+            color: #c4ffb2;
+            padding: 6px 16px;
+            border-radius: 24px;
+            font-size: 12px;
+            font-family: monospace;
+            pointer-events: none;
+            z-index: 10;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .reset-btn {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            background: rgba(25, 25, 45, 0.88);
+            backdrop-filter: blur(12px);
+            color: #ffdd99;
+            border: 1px solid #e8b55a;
+            padding: 10px 22px;
+            border-radius: 48px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 25;
+            font-family: monospace;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+        .reset-btn:hover {
+            background: #e8b55a;
+            color: #1a1a2a;
+            border-color: #fff0b5;
+            transform: scale(1.02);
+        }
+        
+        .music-control {
+            position: absolute;
+            bottom: 24px;
+            left: 24px;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(12px);
+            color: #ffdd99;
+            border: 1px solid #e8b55a;
+            border-radius: 40px;
+            padding: 8px 18px;
+            font-size: 14px;
+            cursor: pointer;
+            z-index: 25;
+            font-family: monospace;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .music-control:hover {
+            background: #e8b55a;
+            color: #1a1a2a;
+            transform: scale(1.02);
+        }
+        .music-control.muted {
+            opacity: 0.7;
+            color: #ccaa77;
+        }
+        
+        .gesture-hint {
+            position: absolute;
+            bottom: 95px;
+            left: 24px;
+            background: rgba(0,0,0,0.65);
+            backdrop-filter: blur(8px);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            color: #ddccaa;
+            font-family: monospace;
+            z-index: 25;
+            pointer-events: none;
+            transition: opacity 0.5s;
+            border-left: 3px solid #e8b55a;
+            white-space: nowrap;
+        }
+        .gesture-hint.fade-out {
+            opacity: 0;
+        }
+        
+        .detail-panel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 360px;
+            max-width: 85vw;
+            background: rgba(18, 20, 38, 0.96);
+            backdrop-filter: blur(20px);
+            border-radius: 44px;
+            padding: 24px 28px 32px;
+            text-align: center;
+            border: 1px solid rgba(230, 190, 100, 0.7);
+            box-shadow: 0 30px 50px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,245,180,0.15);
+            color: #f5f0e6;
+            z-index: 200;
+            transition: all 0.25s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            pointer-events: auto;
+            font-family: system-ui, 'Segoe UI', sans-serif;
+        }
+        .detail-panel.hidden {
+            display: none;
+        }
+        .detail-panel h2 {
+            font-size: 28px;
+            margin: 0 0 12px 0;
+            background: linear-gradient(135deg, #ffe3aa, #ffbc66);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            border-bottom: 2px solid #ffb347;
+            display: inline-block;
+            padding-bottom: 6px;
+            letter-spacing: 1.5px;
+        }
+        .detail-panel .relic-img {
+            width: 100%;
+            max-height: 200px;
+            object-fit: contain;
+            margin: 16px 0;
+            border-radius: 28px;
+            background: rgba(0,0,0,0.45);
+            padding: 8px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+            border: 1px solid rgba(210,170,70,0.5);
+        }
+        .detail-panel p {
+            font-size: 15px;
+            line-height: 1.55;
+            margin: 16px 0 28px;
+            opacity: 0.92;
+            font-weight: 400;
+        }
+        .back-btn {
+            background: #d68b2a;
+            border: none;
+            color: #1e1e2a;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 10px 32px;
+            border-radius: 48px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: monospace;
+            letter-spacing: 2px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .back-btn:hover {
+            background: #f0a03c;
+            transform: scale(1.02);
+            color: #000;
+        }
+        canvas {
+            display: block;
+            outline: none;
+            touch-action: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="museum-title">
+        <h1>🏛️ 清水河博物馆 🏛️</h1>
+        <div class="sub">· 四件瑰宝 · 粒子流光 · 手势探索 ·</div>
+    </div>
+
+    <div class="hint">
+        🖱️ 单击文物 — 查看详情 | ✨ 双击文物 — 粒子飘散 | 👆 双指旋转/缩放
+    </div>
+    <div class="status" id="statusMsg">
+        ✨ 文物粒子加载中...
+    </div>
+    <button id="resetButton" class="reset-btn">🔄 复原 · 粒子归元</button>
+    
+    <div id="musicControl" class="music-control">
+        <span>🎵</span> <span id="musicStatus">点击播放</span>
+    </div>
+    <div id="gestureHint" class="gesture-hint">👆 双指旋转视角 | 🤏 双指缩放 | 四件瑰宝</div>
+
+    <div id="detailPanel" class="detail-panel hidden">
+        <h2 id="detailName">文物名称</h2>
+        <img id="detailImage" class="relic-img" src="" alt="文物实物高清图">
+        <p id="detailDesc">详细介绍...</p>
+        <button id="closeDetailBtn" class="back-btn">← 返回瑰宝长廊</button>
+    </div>
+
+    <audio id="bgMusic" loop preload="auto">
+        <source src="3f1ba73f0890b81e39460e6f778be337(1).mp3" type="audio/mpeg">
+        <source src="交流外星氛围，巨大空间，宏大混响_未来氛围_Preview_yinxiao.cc.mp3" type="audio/mpeg">
+    </audio>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // ---------- 音乐控制逻辑 ----------
+        const bgAudio = document.getElementById('bgMusic');
+        const musicControl = document.getElementById('musicControl');
+        const musicStatusSpan = document.getElementById('musicStatus');
+        const gestureHint = document.getElementById('gestureHint');
+        let musicUserInteracted = false;
+        
+        bgAudio.volume = 0.3;
+        bgAudio.loop = true;
+        
+        let tipTimeout = null;
+        function hideHintAfterDelay() {
+            if (tipTimeout) clearTimeout(tipTimeout);
+            tipTimeout = setTimeout(() => {
+                gestureHint.classList.add('fade-out');
+            }, 6000);
+        }
+        
+        async function toggleMusic() {
+            if (!musicUserInteracted) {
+                musicUserInteracted = true;
+                try {
+                    await bgAudio.play();
+                    musicStatusSpan.innerText = '古韵悠扬 ♪';
+                    musicControl.classList.remove('muted');
+                } catch (err) {
+                    musicStatusSpan.innerText = '点我播放';
+                    musicControl.classList.add('muted');
+                }
+                return;
+            }
+            if (bgAudio.paused) {
+                try {
+                    await bgAudio.play();
+                    musicStatusSpan.innerText = '古韵悠扬 ♪';
+                    musicControl.classList.remove('muted');
+                } catch (err) {
+                    musicStatusSpan.innerText = '播放失败';
+                }
+            } else {
+                bgAudio.pause();
+                musicStatusSpan.innerText = '静音 🎵';
+                musicControl.classList.add('muted');
+            }
+        }
+        
+        musicControl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleMusic();
+        });
+        
+        function bindFirstInteractionMusic() {
+            const startMusic = () => {
+                if (!musicUserInteracted) {
+                    musicUserInteracted = true;
+                    bgAudio.play().catch(e => console.log("音乐需手动点击按钮"));
+                }
+                window.removeEventListener('click', startMusic);
+                window.removeEventListener('touchstart', startMusic);
+            };
+            window.addEventListener('click', startMusic);
+            window.addEventListener('touchstart', startMusic);
+            setTimeout(() => {
+                if (!musicUserInteracted && gestureHint) {
+                    gestureHint.innerHTML = '🎵 单击画面，聆听古韵雅乐 | 👆 双指手势探索四件瑰宝';
+                    gestureHint.style.opacity = '1';
+                    gestureHint.classList.remove('fade-out');
+                    hideHintAfterDelay();
+                }
+            }, 1500);
+        }
+        bindFirstInteractionMusic();
+        
+        // ---------- Three.js 场景设置 (增强手势体验) ----------
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x030318);
+        scene.fog = new THREE.FogExp2(0x030318, 0.0006);
+
+        const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 2000);
+        camera.position.set(0, 0.4, 5.8);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+
+        // OrbitControls 完美支持触摸手势: 双指旋转、双指缩放
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = 0.75;
+        controls.enableZoom = true;
+        controls.zoomSpeed = 1.0;
+        controls.enablePan = true;
+        controls.panSpeed = 0.8;
+        controls.touchRotate = true;
+        controls.touchZoom = true;
+        controls.rotateSpeed = 1.0;
+        controls.target.set(0, 0.1, 0);
+        
+        setTimeout(() => {
+            gestureHint.classList.add('fade-out');
+        }, 5000);
+
+        // 光影氛围
+        const ambientLight = new THREE.AmbientLight(0x303050);
+        scene.add(ambientLight);
+        const fillLight = new THREE.DirectionalLight(0xcab27a, 0.55);
+        fillLight.position.set(1, 2, 1.5);
+        scene.add(fillLight);
+        const backLight = new THREE.PointLight(0x5577aa, 0.35);
+        backLight.position.set(-1, 0.8, -2);
+        scene.add(backLight);
+        const hemiLight = new THREE.HemisphereLight(0x443c66, 0x1a1a2a, 0.5);
+        scene.add(hemiLight);
+
+        // 星空背景
+        const starGeo = new THREE.BufferGeometry();
+        const starCount = 1800;
+        const starPositions = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+            starPositions[i*3] = (Math.random() - 0.5) * 480;
+            starPositions[i*3+1] = (Math.random() - 0.5) * 240;
+            starPositions[i*3+2] = (Math.random() - 0.5) * 180 - 100;
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starMat = new THREE.PointsMaterial({ color: 0xfff5cc, size: 0.1, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending });
+        const stars = new THREE.Points(starGeo, starMat);
+        scene.add(stars);
+        
+        // 飘浮微尘埃
+        const dustGeo = new THREE.BufferGeometry();
+        const dustCount = 1200;
+        const dustPositions = new Float32Array(dustCount * 3);
+        for (let i = 0; i < dustCount; i++) {
+            dustPositions[i*3] = (Math.random() - 0.5) * 14;
+            dustPositions[i*3+1] = (Math.random() - 0.5) * 8;
+            dustPositions[i*3+2] = (Math.random() - 0.5) * 12 - 4;
+        }
+        dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+        const dustMat = new THREE.PointsMaterial({ color: 0xaaccff, size: 0.008, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending });
+        const dustParticles = new THREE.Points(dustGeo, dustMat);
+        scene.add(dustParticles);
+        
+        // ---------- 四件文物数据 ----------
+        const relicsData = [
+            {
+                particleUrl: '三年相邦吕不韦戟铭文.png',
+                photoUrl: '三年相邦吕不韦戟铭文.png',
+                name: '三年相邦吕不韦戟铭文',
+                desc: '时期：商周时期 | 文物级别：西岔遗址 | 出土地点：清水河 | 材质：青铜器，铭文记载相邦功绩。',
+                xOffset: -2.45,
+                yOffset: -0.15,
+                particleCount: 14000,
+                scale: 1.28
+            },
+            {
+                particleUrl: '高领双鋬鬲.png',
+                photoUrl: '高领双鋬鬲.png',
+                name: '高领双鋬鬲',
+                desc: '时期：商周时期 | 文物级别：一级文物 | 出土地点：西岔遗址 | 材质：陶瓷，双鋬独特，形制罕见。',
+                xOffset: -0.85,
+                yOffset: -0.15,
+                particleCount: 14200,
+                scale: 1.28
+            },
+            {
+                particleUrl: '西岔文化遗址出土小口绳纹灰陶罐.png',
+                photoUrl: '西岔文化遗址出土小口绳纹灰陶罐.png',
+                name: '西岔文化遗址出土小口绳纹灰陶罐',
+                desc: '时期：商周时期 | 文物级别：一级文物 | 出土地点：西岔遗址 | 材质：灰陶，绳纹清晰，古朴厚重。',
+                xOffset: 0.85,
+                yOffset: -0.15,
+                particleCount: 13800,
+                scale: 1.28
+            },
+            {
+                particleUrl: '青铜戈.png',
+                photoUrl: '青铜戈.png',
+                name: '青铜戈.png',
+                desc: '时期：春秋战国 | 文物级别：一级文物 | 出土地点：清水河流域 | 材质：青铜。',
+                xOffset: 2.45,
+                yOffset: -0.15,
+                particleCount: 14500,
+                scale: 1.3
+            }
+        ];
+
+        let activeParticles = [];
+
+        function createParticlesFromImage(imageUrl, targetCount, scaleVal, xOffset, yOffset) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.crossOrigin = "Anonymous";
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    let sampleW = img.width;
+                    let sampleH = img.height;
+                    const maxSize = 420;
+                    if (sampleW > maxSize) {
+                        sampleW = maxSize;
+                        sampleH = (img.height / img.width) * maxSize;
+                    }
+                    canvas.width = sampleW;
+                    canvas.height = sampleH;
+                    ctx.drawImage(img, 0, 0, sampleW, sampleH);
+                    const imgData = ctx.getImageData(0, 0, sampleW, sampleH);
+                    const data = imgData.data;
+                    const pixels = [];
+                    for (let y = 0; y < sampleH; y++) {
+                        for (let x = 0; x < sampleW; x++) {
+                            const idx = (y * sampleW + x) * 4;
+                            const r = data[idx];
+                            const g = data[idx+1];
+                            const b = data[idx+2];
+                            const a = data[idx+3];
+                            const brightness = (r + g + b) / 3;
+                            if (a > 35 && brightness > 30) {
+                                const localX = (x / sampleW) * scaleVal - scaleVal/2;
+                                const localY = -((y / sampleH) * scaleVal - scaleVal/2);
+                                const pos = new THREE.Vector3(localX + xOffset, localY + yOffset, 0);
+                                const color = new THREE.Color(r/255, g/255, b/255);
+                                pixels.push({ pos, color });
+                            }
+                        }
+                    }
+                    let selected = pixels;
+                    if (pixels.length > targetCount) {
+                        selected = [];
+                        const step = pixels.length / targetCount;
+                        for (let i = 0; i < targetCount; i++) {
+                            const idx = Math.floor(i * step);
+                            selected.push(pixels[idx]);
+                        }
+                    } else if (pixels.length < targetCount && pixels.length > 0) {
+                        const originalLen = selected.length;
+                        for (let i = 0; i < targetCount - originalLen && i < originalLen; i++) {
+                            selected.push({ ...selected[i % originalLen], pos: selected[i % originalLen].pos.clone() });
+                        }
+                    }
+                    for (let i = selected.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [selected[i], selected[j]] = [selected[j], selected[i]];
+                    }
+                    const geometry = new THREE.BufferGeometry();
+                    const positions = new Float32Array(selected.length * 3);
+                    const colors = new Float32Array(selected.length * 3);
+                    for (let i = 0; i < selected.length; i++) {
+                        positions[i*3] = selected[i].pos.x;
+                        positions[i*3+1] = selected[i].pos.y;
+                        positions[i*3+2] = selected[i].pos.z;
+                        colors[i*3] = selected[i].color.r;
+                        colors[i*3+1] = selected[i].color.g;
+                        colors[i*3+2] = selected[i].color.b;
+                    }
+                    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+                    const material = new THREE.PointsMaterial({
+                        size: 0.016,
+                        vertexColors: true,
+                        transparent: true,
+                        opacity: 0.96,
+                        blending: THREE.AdditiveBlending
+                    });
+                    const points = new THREE.Points(geometry, material);
+                    resolve(points);
+                };
+                img.onerror = () => reject(`图片加载失败: ${imageUrl}`);
+                img.src = imageUrl;
+            });
+        }
+
+        async function resetAllRelics() {
+            for (let item of activeParticles) {
+                scene.remove(item.points);
+                if (item.points.geometry) item.points.geometry.dispose();
+                if (item.points.material) item.points.material.dispose();
+            }
+            activeParticles = [];
+            for (let i = 0; i < relicsData.length; i++) {
+                const relic = relicsData[i];
+                try {
+                    const points = await createParticlesFromImage(
+                        relic.particleUrl, relic.particleCount, relic.scale, relic.xOffset, relic.yOffset
+                    );
+                    points.userData = {
+                        name: relic.name,
+                        description: relic.desc,
+                        photoUrl: relic.photoUrl,
+                        interactive: true,
+                        dispersing: false,
+                    };
+                    scene.add(points);
+                    activeParticles.push({ points, config: relic });
+                } catch (err) {
+                    console.error(`重置时加载 ${relic.name} 失败:`, err);
+                }
+            }
+            updateStatusMessage();
+        }
+
+        function updateStatusMessage() {
+            if (activeParticles.length === 0) {
+                document.getElementById('statusMsg').innerHTML = `✨ 等待文物复苏 ✨`;
+                return;
+            }
+            const totalParticles = activeParticles.reduce((sum, item) => sum + item.points.geometry.attributes.position.count, 0);
+            document.getElementById('statusMsg').innerHTML = `🏺 馆藏 ${activeParticles.length}/4 件 | 粒子 ${totalParticles} ✨`;
+        }
+
+        // 飘散动画
+        function startDisperse(points) {
+            if (points.userData.dispersing) return;
+            if (!points.userData.interactive) return;
+            points.userData.interactive = false;
+            points.userData.dispersing = true;
+            
+            const geometry = points.geometry;
+            const positions = geometry.attributes.position.array;
+            const vertexCount = positions.length / 3;
+            const velocities = [];
+            for (let i = 0; i < vertexCount; i++) {
+                const vx = (Math.random() - 0.5) * 2.2;
+                const vy = (Math.random() - 0.5) * 2.2;
+                const vz = (Math.random() - 0.5) * 2.2;
+                const len = Math.hypot(vx, vy, vz);
+                const speed = 0.009 + Math.random() * 0.015;
+                velocities.push({ x: (vx / len) * speed, y: (vy / len) * speed, z: (vz / len) * speed });
+            }
+            const startTime = performance.now();
+            const duration = 2600;
+            const material = points.material;
+            material.transparent = true;
+            let animId = null;
+            
+            const animateDisperse = (now) => {
+                const elapsed = now - startTime;
+                let t = Math.min(1, elapsed / duration);
+                const ease = 1 - Math.pow(1 - t, 2.8);
+                const newPositions = new Float32Array(positions.length);
+                for (let i = 0; i < vertexCount; i++) {
+                    const ix = i * 3, iy = i * 3 + 1, iz = i * 3 + 2;
+                    const vel = velocities[i];
+                    const offsetX = vel.x * elapsed * 0.07;
+                    const offsetY = vel.y * elapsed * 0.07;
+                    const offsetZ = vel.z * elapsed * 0.07;
+                    newPositions[ix] = positions[ix] + offsetX;
+                    newPositions[iy] = positions[iy] + offsetY;
+                    newPositions[iz] = positions[iz] + offsetZ;
+                }
+                geometry.attributes.position.array = newPositions;
+                geometry.attributes.position.needsUpdate = true;
+                material.size = Math.max(0.004, 0.016 * (1 - ease * 0.9));
+                material.opacity = 0.96 * (1 - ease * 0.98);
+                
+                if (t < 1) {
+                    animId = requestAnimationFrame(animateDisperse);
+                } else {
+                    scene.remove(points);
+                    const idx = activeParticles.findIndex(item => item.points === points);
+                    if (idx !== -1) activeParticles.splice(idx, 1);
+                    geometry.dispose();
+                    material.dispose();
+                    updateStatusMessage();
+                }
+            };
+            animId = requestAnimationFrame(animateDisperse);
+        }
+
+        // UI 交互
+        const detailPanel = document.getElementById('detailPanel');
+        const detailName = document.getElementById('detailName');
+        const detailImage = document.getElementById('detailImage');
+        const detailDesc = document.getElementById('detailDesc');
+        const closeDetailBtn = document.getElementById('closeDetailBtn');
+
+        function closeDetailPanel() {
+            detailPanel.classList.add('hidden');
+            controls.autoRotate = true;
+        }
+
+        function showDetailPanel(name, description, photoUrl) {
+            detailName.innerText = name;
+            detailDesc.innerText = description;
+            detailImage.src = photoUrl;
+            detailImage.alt = name;
+            detailPanel.classList.remove('hidden');
+            controls.autoRotate = false;
+        }
+
+        closeDetailBtn.addEventListener('click', closeDetailPanel);
+        document.getElementById('resetButton').addEventListener('click', async () => {
+            closeDetailPanel();
+            await resetAllRelics();
+            controls.autoRotate = true;
+        });
+
+        // 射线检测 (支持触摸点选)
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        let doubleClickFlag = false;
+
+        function getEventPosition(event) {
+            let clientX, clientY;
+            if (event.touches) {
+                clientX = event.touches[0].clientX;
+                clientY = event.touches[0].clientY;
+            } else {
+                clientX = event.clientX;
+                clientY = event.clientY;
+            }
+            return { x: clientX, y: clientY };
+        }
+
+        function onSingleClick(event) {
+            if (event.target.closest && event.target.closest('.detail-panel')) return;
+            if (!detailPanel.classList.contains('hidden')) return;
+            
+            const pos = getEventPosition(event);
+            mouse.x = (pos.x / renderer.domElement.clientWidth) * 2 - 1;
+            mouse.y = -(pos.y / renderer.domElement.clientHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const objectsToIntersect = activeParticles.map(item => item.points);
+            const intersects = raycaster.intersectObjects(objectsToIntersect);
+            if (intersects.length > 0) {
+                const hit = intersects[0].object;
+                if (hit.userData.interactive && !hit.userData.dispersing) {
+                    showDetailPanel(hit.userData.name, hit.userData.description, hit.userData.photoUrl);
+                }
+            }
+        }
+
+        function onDoubleClick(event) {
+            if (event.target.closest && event.target.closest('.detail-panel')) return;
+            if (!detailPanel.classList.contains('hidden')) return;
+            
+            const pos = getEventPosition(event);
+            mouse.x = (pos.x / renderer.domElement.clientWidth) * 2 - 1;
+            mouse.y = -(pos.y / renderer.domElement.clientHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const objectsToIntersect = activeParticles.map(item => item.points);
+            const intersects = raycaster.intersectObjects(objectsToIntersect);
+            if (intersects.length > 0) {
+                const hit = intersects[0].object;
+                if (hit.userData.interactive && !hit.userData.dispersing) {
+                    startDisperse(hit);
+                }
+            }
+        }
+
+        let touchTimer = null;
+        renderer.domElement.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                touchTimer = setTimeout(() => {
+                    onSingleClick(e);
+                }, 180);
+            }
+        });
+        renderer.domElement.addEventListener('touchend', (e) => {
+            if (touchTimer) clearTimeout(touchTimer);
+        });
+        renderer.domElement.addEventListener('touchcancel', (e) => {
+            if (touchTimer) clearTimeout(touchTimer);
+        });
+        
+        let lastTap = 0;
+        renderer.domElement.addEventListener('touchstart', (e) => {
+            const now = Date.now();
+            if (now - lastTap < 300 && e.touches.length === 1) {
+                e.preventDefault();
+                onDoubleClick(e);
+                lastTap = 0;
+            } else {
+                lastTap = now;
+            }
+        });
+        
+        window.addEventListener('click', (event) => {
+            if (doubleClickFlag) {
+                doubleClickFlag = false;
+                return;
+            }
+            setTimeout(() => {
+                if (!doubleClickFlag) {
+                    onSingleClick(event);
+                }
+                doubleClickFlag = false;
+            }, 200);
+        });
+        window.addEventListener('dblclick', (event) => {
+            doubleClickFlag = true;
+            onDoubleClick(event);
+        });
+
+        async function init() {
+            for (let i = 0; i < relicsData.length; i++) {
+                const relic = relicsData[i];
+                try {
+                    const points = await createParticlesFromImage(
+                        relic.particleUrl, relic.particleCount, relic.scale, relic.xOffset, relic.yOffset
+                    );
+                    points.userData = {
+                        name: relic.name,
+                        description: relic.desc,
+                        photoUrl: relic.photoUrl,
+                        interactive: true,
+                        dispersing: false,
+                    };
+                    scene.add(points);
+                    activeParticles.push({ points, config: relic });
+                } catch (err) {
+                    console.error(`加载 ${relic.name} 失败:`, err);
+                }
+            }
+            updateStatusMessage();
+        }
+        init();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            stars.rotation.y += 0.0004;
+            stars.rotation.x += 0.0002;
+            dustParticles.rotation.y += 0.0003;
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
